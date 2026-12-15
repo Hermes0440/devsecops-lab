@@ -8,11 +8,13 @@ bir sunucuya koymayın.
 Açıkların yerini burada söylemiyoruz: her adımda bir güvenlik aracı
 onları bulacak, siz de düzelteceksiniz.
 """
+import os
+import secrets
 import sqlite3
 
 from flask import Flask, render_template_string, request
 
-SECRET_KEY = "sK7vQ2mX9pLr4TzW8nB3yHc6Jd1Fg5Ue"
+SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = SECRET_KEY
