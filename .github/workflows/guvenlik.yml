@@ -1,0 +1,40 @@
+name: Güvenlik hattı
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# İş akışına yalnızca kodu okuma izni veriyoruz (en az yetki ilkesi).
+permissions:
+  contents: read
+
+jobs:
+  sir-taramasi:
+    name: "Adım 1: Sır taraması (gitleaks)"
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+    steps:
+      - name: Kodu tüm commit geçmişiyle indir
+        uses: actions/checkout@v7
+        with:
+          # 0 = geçmişin tamamı. Varsayılan (1) yalnızca son commit'i indirir
+          # ve eski commit'lerde kalmış sırlar gözden kaçar.
+          fetch-depth: 0
+
+      - name: gitleaks'i indir ve doğrula
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          curl -sSLO "${base}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSLO "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          # İndirilen dosyanın, yayımlanan özet değeriyle (SHA-256) aynı olduğunu
+          # kontrol ediyoruz. Tutmazsa adım burada durur.
+          sha256sum -c --ignore-missing "gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          tar -xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks
+          ./gitleaks version
+
+      - name: Tüm git geçmişini tara
+        # --redact: bulunan sırrı loglarda gizler (loglar da sızıntı kaynağıdır).
+        # Sır bulunursa gitleaks 1 koduyla çıkar ve bu adım kırmızıya döner.
+        run: ./gitleaks git --verbose --redact --no-banner .
